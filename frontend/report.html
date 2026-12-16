@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interview report · AI Interviewer</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
+</head>
+<body>
+  <nav class="nav" id="nav"></nav>
+  <main class="page">
+    <div class="wrap" id="root"><div class="card empty muted">Loading report…</div></div>
+  </main>
+
+  <footer id="footer" class="no-print"></footer>
+
+  <script src="js/api.js?v=4"></script>
+  <script src="js/mock.js?v=4"></script>
+  <script>
+  (async () => {
+    const user = await UI.requireAuth(); if (!user) return;
+    UI.nav(); UI.banner(); UI.footer();
+    const id = new URLSearchParams(location.search).get('id') || API.store.get('aiv_last_id');
+    let iv;
+    try { iv = await API.get(id); } catch (err) { document.getElementById('root').innerHTML = `<div class="card empty"><h3>${UI.esc(err.message)}</h3><a class="btn" href="dashboard.html">Back to dashboard</a></div>`; return; }
+    if (!iv.report) { API.store.set('aiv_continue_id', iv.id); location.replace('interview.html?id=' + iv.id); return; }
+    const r = iv.report, e = UI.esc;
+    const cheat = !!r.cheating_detected;
+    const ig = r.integrity || iv.integrity || { warnings: 0, limit: 5, events: [], status: 'clean' };
+    const ringColor = cheat ? 'var(--bad)' : ({ 'Strong yes': 'var(--good)', Yes: 'var(--good)', Maybe: 'var(--warn)', No: 'var(--bad)' }[r.band] || 'var(--ink)');
+    const C = 2 * Math.PI * 60;
+    const shown = cheat ? 0 : r.overall;
+    const s = r.sentiment || { trend: [] };
+    const answered = iv.turns.filter(t => t.answer);
+    const start = iv.started_at || (ig.events[0] && ig.events[0].at) || iv.created_at;
+    const mmss = at => { const d = Math.max(0, (new Date(at) - new Date(start)) / 1000); return `${String(Math.floor(d / 60)).padStart(2, '0')}:${String(Math.floor(d % 60)).padStart(2, '0')}`; };
+
+    const W = 360, H = 110, pad = 14;
+    const pts = s.trend.map((v, i) => [pad + (s.trend.length > 1 ? i * (W - 2 * pad) / (s.trend.length - 1) : (W - 2 * pad) / 2), H / 2 - v * (H / 2 - pad)]);
+    const spark = s.trend.length ? `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Tone by answer">
+      <rect x="0" y="0" width="${W}" height="${H / 2}" fill="var(--good-soft)" opacity=".45"/><rect x="0" y="${H / 2}" width="${W}" height="${H / 2}" fill="var(--bad-soft)" opacity=".45"/>
+      <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="var(--line-2)" stroke-dasharray="3 3"/>
+      <polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"><title>Answer ${i + 1}: ${s.trend[i]}</title></circle>`).join('')}
+      <text x="4" y="12" font-size="10" fill="var(--ink-3)">positive</text><text x="4" y="${H - 4}" font-size="10" fill="var(--ink-3)">negative</text></svg>` : '<p class="muted small">No answers to analyse.</p>';
+
+    const integrityBox = `<div class="card box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px">
+        <h3 style="margin:0">Integrity check</h3>
+        <span class="pill ${cheat ? 'bad' : ig.warnings ? 'warn' : 'good'}">${cheat ? 'Cheating suspected' : ig.warnings ? `${ig.warnings} warning${ig.warnings > 1 ? 's' : ''}` : 'No issues'}</span>
+      </div>
+      <p class="small muted">${ig.warnings} of ${ig.limit} warnings. Camera was checked on the candidate's device; nothing was recorded.</p>
+      ${ig.events.length ? `<ul class="events">${ig.events.map(ev => `<li><span class="t">${mmss(ev.at)}</span><span><b>${e(ev.label)}</b>${ev.detail ? `<div class="small muted">${e(ev.detail)}</div>` : ''}</span><span class="small muted">Q${ev.question || 1}</span></li>`).join('')}</ul>` : '<p style="margin:0">The candidate stayed on the page, kept their face in view and worked alone throughout.</p>'}
+    </div>`;
+
+    let n = 0;
+    const answers = answered.map(t => {
+      if (!t.is_followup) n++;
+      return `<div class="qa">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+          <div class="q">${t.is_followup ? '↳ Follow-up: ' : `Q${n}. `}${e(t.question)}</div>
+          ${t.answer_score ? `<span class="ans-score" title="Answer quality">${t.answer_score}/5</span>` : ''}
+        </div>
+        <div class="a">${e(t.answer)}</div>
+        ${t.note ? `<div class="ans-note"><b>Assessment:</b> ${e(t.note)}</div>` : ''}
+        <div style="margin-top:8px">${UI.sentPill(t.sentiment)}</div></div>`;
+    }).join('');
+
+    document.getElementById('root').innerHTML = `
+      <div class="page-head no-print" style="margin-bottom:18px">
+        <a class="btn link" href="dashboard.html" style="padding-left:0">← Dashboard</a>
+        <div style="display:flex;gap:8px"><button class="btn ghost small" onclick="try{print()}catch(e){}">Print / save PDF</button><a class="btn small gold" href="interview.html">New interview</a></div>
+      </div>
+
+      ${cheat ? `<div class="flag-banner"><div class="flag-badge">FAIL</div><div><h2>Cheating suspected: interview failed</h2>
+        <p>${ig.warnings} integrity warnings were logged (${e([...new Set(ig.events.map(x => x.label))].join(', '))}). The interview was stopped automatically and marked as failed.</p></div></div>` : ''}
+
+      <div class="card report-head">
+        <div class="ring">
+          <svg width="140" height="140"><circle cx="70" cy="70" r="60" fill="none" stroke="var(--line)" stroke-width="12"/>
+            <circle id="ring-arc" cx="70" cy="70" r="60" fill="none" stroke="${ringColor}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)"/></svg>
+          <div class="num"><div><b>${cheat ? 'FAIL' : r.overall}</b><span>${cheat ? `content ${r.content_score ?? 0}/100` : 'out of 100'}</span></div></div>
+        </div>
+        <div>
+          <span class="eyebrow">Interview report</span>
+          <h2 style="margin:8px 0 6px">${e(iv.candidate_name)}</h2>
+          <div class="muted">${e(iv.role)} · ${iv.mode === 'video' ? 'Video' : 'Text'} interview · ${UI.date(iv.completed_at)} · ${answered.length} answer${answered.length === 1 ? '' : 's'}${iv.duration_minutes ? ` · ${iv.duration_minutes} min` : ''}</div>
+          <p style="margin:14px 0 0;max-width:640px">${e(r.summary)}</p>
+        </div>
+        <div style="text-align:center"><span class="pill ${cheat ? 'bad' : UI.bandClass(r.band)}" style="font-size:15px;padding:8px 16px">${e(r.band)}</span><div class="small muted" style="margin-top:8px">Recommendation</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card box">
+          <h3>Scores by area</h3><p class="small muted">1–5 per area, weighted into the overall score.</p>
+          ${r.dimensions.length ? r.dimensions.map(d => `<div class="dim"><div class="dim-top"><span>${e(d.name)}<span class="w">${Math.round(d.weight * 100)}%</span></span><span>${d.score} / 5</span></div>
+            <div class="bar"><div data-w="${d.score * 20}" style="${cheat ? 'background:var(--ink-3)' : ''}"></div></div>${d.evidence ? `<div class="ev">${e(d.evidence)}</div>` : ''}</div>`).join('') : '<p class="muted">The interview ended before any answers could be scored.</p>'}
+        </div>
+        <div style="display:grid;gap:18px;align-content:start">
+          ${integrityBox}
+          <div class="card box">
+            <h3>Tone across answers</h3>
+            <p class="small muted">Sentiment and confidence for context. Not part of the score.</p>
+            ${spark}
+            ${s.trend.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <span class="pill ${UI.sentClass(s.label)}">Overall ${e(s.label)} (${s.average > 0 ? '+' : ''}${s.average})</span>
+              <span class="pill">Confidence ${Math.round((s.confidence || 0) * 100)}%</span></div>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card box">
+          <h3>Answer-by-answer report</h3>
+          <p class="small muted">Each answer with its quality score, assessment and tone.</p>
+          ${answers || '<p class="muted">No answers were given.</p>'}
+        </div>
+        <div style="display:grid;gap:18px;align-content:start">
+          <div class="card box"><h3>Strengths</h3><ul class="list-clean plus">${r.strengths.map(x => `<li>${e(x)}</li>`).join('') || '<li>–</li>'}</ul></div>
+          <div class="card box"><h3>Concerns</h3><ul class="list-clean minus">${r.concerns.map(x => `<li>${e(x)}</li>`).join('') || '<li>No major concerns</li>'}</ul></div>
+          ${r.next_round_questions.length ? `<div class="card box"><h3>Suggested next-round questions</h3><ul class="list-clean q">${r.next_round_questions.map(x => `<li>${e(x)}</li>`).join('')}</ul></div>` : ''}
+        </div>
+      </div>`;
+
+    requestAnimationFrame(() => setTimeout(() => {
+      document.getElementById('ring-arc').style.strokeDashoffset = cheat ? 0 : C * (1 - shown / 100);
+      document.querySelectorAll('.bar > div').forEach(b => (b.style.width = b.dataset.w + '%'));
+    }, 60));
+  })();
+  </script>
+</body>
+</html>

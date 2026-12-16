@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard · AI Interviewer</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
+  <style>
+    .dash-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .dash-grid .box h3 { margin-bottom: 2px; }
+    .stat .sub { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+    .area-row { display: grid; grid-template-columns: 150px 1fr 40px; gap: 10px; align-items: center; margin: 12px 0; font-size: 14px; }
+    .area-row .bar { margin: 0; }
+    .integ-bar { display: flex; height: 14px; border-radius: 99px; overflow: hidden; background: var(--line); margin: 12px 0 10px; }
+    .integ-bar span { height: 100%; }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+    .filters { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 18px; border-bottom: 1.5px solid var(--line); }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chips button { border: 1.5px solid var(--line-2); background: var(--paper); border-radius: 99px; padding: 7px 13px; font: 600 13px var(--body); cursor: pointer; color: var(--ink-2); }
+    .chips button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+    .search { max-width: 240px; padding: 9px 12px; }
+    .latest .row { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .latest .big { font: 800 40px/1 var(--display); }
+    @media (max-width: 900px) { .dash-grid { grid-template-columns: 1fr; } .area-row { grid-template-columns: 120px 1fr 34px; } }
+  </style>
+</head>
+<body>
+  <nav class="nav" id="nav"></nav>
+  <main class="page">
+    <div class="wrap">
+      <div class="page-head">
+        <div>
+          <span class="eyebrow">Dashboard</span>
+          <h2 id="hello" style="margin-top:8px">Your interviews</h2>
+          <p class="muted" style="margin:0" id="hello-sub">Every interview and report is saved here.</p>
+        </div>
+        <a class="btn gold" href="interview.html">+ New interview</a>
+      </div>
+
+      <div class="stats">
+        <div class="card stat"><div class="label">Interviews</div><div class="value" id="s-total">–</div><div class="sub" id="s-total-sub"></div></div>
+        <div class="card stat"><div class="label">Average score</div><div class="value" id="s-avg">–</div><div class="sub" id="s-avg-sub"></div></div>
+        <div class="card stat"><div class="label">Best score</div><div class="value" id="s-best">–</div><div class="sub" id="s-best-sub"></div></div>
+        <div class="card stat"><div class="label">Integrity</div><div class="value" id="s-integ">–</div><div class="sub" id="s-integ-sub"></div></div>
+      </div>
+
+      <div class="dash-grid" id="insights">
+        <div class="card box"><h3>Score trend</h3><p class="small muted">Overall score of each completed interview, oldest to newest.</p><div id="trend"></div></div>
+        <div class="card box"><h3>Skill profile</h3><p class="small muted">Average score per area across completed interviews.</p><div id="areas"></div></div>
+        <div class="card box latest" id="latest"></div>
+        <div class="card box"><h3>Integrity overview</h3><p class="small muted">How interviews went on the integrity check.</p><div id="integ"></div></div>
+      </div>
+
+      <div class="card" id="history-card">
+        <div class="filters">
+          <div class="chips" id="chips">
+            <button data-f="all" class="on">All</button><button data-f="completed">Completed</button><button data-f="in_progress">In progress</button><button data-f="flagged">Flagged</button>
+          </div>
+          <input class="input search" id="search" placeholder="Search by role" />
+        </div>
+        <div id="history"><div class="empty muted">Loading your history…</div></div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="footer" class="no-print"></footer>
+
+  <script src="js/api.js?v=4"></script>
+  <script src="js/mock.js?v=4"></script>
+  <script>
+  (async () => {
+    const user = await UI.requireAuth(); if (!user) return;
+    UI.nav('dash'); UI.banner(); UI.footer();
+    document.getElementById('hello').textContent = `Hi ${user.name.split(' ')[0]}, here's your progress`;
+    const $ = id => document.getElementById(id), e = UI.esc;
+    let all = [], filter = 'all', q = '';
+
+    async function load() {
+      try { all = await API.list(); } catch (err) { UI.toast(err.message); return; }
+      renderStats(); renderInsights(); renderTable();
+    }
+
+    function renderStats() {
+      const done = all.filter(x => x.overall != null);
+      const flagged = all.filter(x => x.integrity_status === 'flagged');
+      const scores = done.filter(x => x.integrity_status !== 'flagged').map(x => x.overall);
+      $('s-total').textContent = all.length;
+      $('s-total-sub').textContent = `${done.length} completed · ${all.length - done.length} in progress`;
+      $('s-avg').textContent = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : '–';
+      $('s-avg-sub').textContent = scores.length ? `across ${scores.length} passed integrity check${scores.length > 1 ? 's' : ''}` : 'complete an interview to see it';
+      const best = done.filter(x => x.integrity_status !== 'flagged').sort((a, b) => b.overall - a.overall)[0];
+      $('s-best').textContent = best ? best.overall : '–';
+      $('s-best-sub').textContent = best ? best.role : '';
+      $('s-integ').textContent = done.length ? `${done.length - flagged.length}/${done.length}` : '–';
+      $('s-integ').style.color = flagged.length ? 'var(--bad)' : '';
+      $('s-integ-sub').textContent = flagged.length ? `${flagged.length} failed for cheating` : done.length ? 'all passed' : '';
+      const last = done[0];
+      $('hello-sub').textContent = last ? `Last interview: ${last.role}, ${UI.date(last.created_at)}.` : 'Every interview and report is saved here.';
+    }
+
+    function renderInsights() {
+      const done = all.filter(x => x.overall != null).slice().reverse();
+      $('insights').classList.toggle('hidden', !done.length);
+      if (!done.length) return;
+
+      // trend chart
+      const el = $('trend');
+      const draw = () => {
+        const W = Math.max(280, el.clientWidth), H = 180, L = 34, R = 14, T = 14, B = 28;
+        const xs = i => L + (done.length > 1 ? i * (W - L - R) / (done.length - 1) : (W - L - R) / 2);
+        const ys = v => T + (100 - v) * (H - T - B) / 100;
+        const pts = done.map((d, i) => [xs(i), ys(d.integrity_status === 'flagged' ? 0 : d.overall), d]);
+        el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Score trend">
+          ${[0, 50, 65, 80, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)" ${v === 65 ? 'stroke-dasharray="4 4" stroke="var(--line-2)"' : ''}/><text x="${L - 8}" y="${ys(v) + 4}" font-size="11" text-anchor="end" fill="var(--ink-3)">${v}</text>`).join('')}
+          <text x="${W - R}" y="${ys(65) - 5}" font-size="11" text-anchor="end" fill="var(--ink-3)">pass line 65</text>
+          <polyline points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/>
+          ${pts.map(([x, y, d]) => `<circle cx="${x}" cy="${y}" r="5.5" fill="${d.integrity_status === 'flagged' ? 'var(--bad)' : d.overall >= 65 ? 'var(--good)' : 'var(--gold)'}" stroke="var(--paper)" stroke-width="2"><title>${e(d.role)} · ${UI.date(d.created_at)} · ${d.integrity_status === 'flagged' ? 'FAIL (cheating)' : d.overall}</title></circle>`).join('')}
+          ${pts.length <= 8 ? pts.map(([x, , d], i) => `<text x="${x}" y="${H - 8}" font-size="11" text-anchor="${pts.length > 1 && i === pts.length - 1 ? 'end' : pts.length > 1 && i === 0 ? 'start' : 'middle'}" fill="var(--ink-3)">${new Date(d.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</text>`).join('') : ''}
+        </svg>`;
+      };
+      draw();
+      if (!el._ro) { el._ro = new ResizeObserver(draw); el._ro.observe(el); }
+
+      // skill profile
+      const sums = {};
+      done.filter(d => d.integrity_status !== 'flagged').forEach(d => (d.dimensions || []).forEach(x => { (sums[x.name] ||= []).push(x.score); }));
+      const rows = Object.entries(sums).map(([name, v]) => [name, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1]);
+      $('areas').innerHTML = rows.length ? rows.map(([name, avg]) => `<div class="area-row"><span>${e(name)}</span><div class="bar"><div style="width:${avg * 20}%;background:${avg >= 4 ? 'var(--good)' : avg >= 3 ? 'var(--ink)' : 'var(--gold)'}"></div></div><b>${avg.toFixed(1)}</b></div>`).join('')
+        + `<p class="small muted" style="margin:10px 0 0">Strongest: <b>${e(rows[0][0])}</b> · Work on: <b>${e(rows.at(-1)[0])}</b></p>` : '<p class="muted small">No scored interviews yet.</p>';
+
+      // latest report
+      const last = done.at(-1);
+      const fl = last.integrity_status === 'flagged';
+      $('latest').innerHTML = `<h3>Latest report</h3><p class="small muted">${e(last.role)} · ${last.mode === 'video' ? 'Video' : 'Text'} · ${UI.date(last.created_at)}</p>
+        <div class="row"><span class="big" style="${fl ? 'color:var(--bad)' : ''}">${fl ? 'FAIL' : last.overall}</span><span class="pill ${fl ? 'bad' : UI.bandClass(last.band)}">${fl ? 'Cheating suspected' : e(last.band)}</span></div>
+        ${last.strengths && last.strengths[0] && !fl ? `<p style="margin:14px 0 4px"><b>Top strength:</b> ${e(last.strengths[0])}</p>` : ''}
+        ${last.concerns && last.concerns[0] ? `<p style="margin:4px 0 14px"><b>${fl ? 'Reason' : 'Work on'}:</b> ${e(last.concerns[0])}</p>` : ''}
+        <a class="btn small ghost" href="report.html?id=${last.id}" data-open="${last.id}">Open full report</a>`;
+
+      // integrity overview
+      const c = { clean: 0, warnings: 0, flagged: 0 };
+      done.forEach(d => c[d.integrity_status] = (c[d.integrity_status] || 0) + 1);
+      const tot = done.length;
+      const totalWarn = done.reduce((a, d) => a + (d.integrity_warnings || 0), 0);
+      $('integ').innerHTML = `<div class="integ-bar"><span style="width:${c.clean / tot * 100}%;background:var(--good)"></span><span style="width:${c.warnings / tot * 100}%;background:var(--gold)"></span><span style="width:${c.flagged / tot * 100}%;background:var(--bad)"></span></div>
+        <div class="legend"><span><i style="background:var(--good)"></i>No issues ${c.clean}</span><span><i style="background:var(--gold)"></i>Some warnings ${c.warnings}</span><span><i style="background:var(--bad)"></i>Failed for cheating ${c.flagged}</span></div>
+        <p class="small muted" style="margin:12px 0 0">${totalWarn} warning${totalWarn === 1 ? '' : 's'} in total. 5 warnings in one interview means an automatic fail.</p>`;
+    }
+
+    function renderTable() {
+      const list = all.filter(x => (filter === 'all' || (filter === 'flagged' ? x.integrity_status === 'flagged' : filter === 'completed' ? x.status === 'completed' : x.status !== 'completed'))
+        && (!q || x.role.toLowerCase().includes(q)));
+      const box = $('history');
+      if (!all.length) {
+        $('history-card').querySelector('.filters').classList.add('hidden');
+        box.innerHTML = `<div class="empty"><h3>No interviews yet</h3><p class="muted">Your first interview takes about 15 minutes.</p><a class="btn gold" href="interview.html">Start your first interview</a></div>`;
+        return;
+      }
+      $('history-card').querySelector('.filters').classList.remove('hidden');
+      if (!list.length) { box.innerHTML = '<div class="empty muted">No interviews match this filter.</div>'; return; }
+      const integ = x => x.status !== 'completed' && x.integrity_status === 'clean' ? '<span class="muted">–</span>'
+        : x.integrity_status === 'flagged' ? '<span class="pill bad">Cheating · Fail</span>'
+        : x.integrity_status === 'warnings' ? `<span class="pill warn">${x.integrity_warnings} warning${x.integrity_warnings > 1 ? 's' : ''}</span>` : '<span class="pill good">Clean</span>';
+      box.innerHTML = `<div class="scroll"><table class="table"><thead><tr><th>Date</th><th>Role</th><th class="hide-sm">Format</th><th class="hide-sm">Answered</th><th class="hide-sm">Duration</th><th>Integrity</th><th>Score</th><th></th></tr></thead><tbody>
+        ${list.map(iv => `<tr>
+          <td>${UI.date(iv.created_at)}</td>
+          <td><b>${e(iv.role)}</b><div class="small muted">${e(iv.resume_filename)}</div></td>
+          <td class="hide-sm">${iv.mode ? (iv.mode === 'video' ? 'Video' : 'Text') : '–'}</td>
+          <td class="hide-sm">${iv.mode ? `${iv.answered}/${iv.total_questions}` : '–'}</td>
+          <td class="hide-sm">${iv.duration_minutes != null ? iv.duration_minutes + ' min' : '–'}</td>
+          <td>${integ(iv)}</td>
+          <td>${iv.integrity_status === 'flagged' ? '<span class="score" style="color:var(--bad)">FAIL</span>' : iv.overall != null ? `<span class="score">${iv.overall}</span> <span class="pill ${UI.bandClass(iv.band)}">${e(iv.band)}</span>` : '<span class="muted">–</span>'}</td>
+          <td style="text-align:right;white-space:nowrap">
+            ${iv.status === 'completed' ? `<a class="btn small ghost" href="report.html?id=${iv.id}" data-open="${iv.id}">Report</a>` : `<a class="btn small" href="interview.html?id=${iv.id}" data-cont="${iv.id}">Continue</a>`}
+            <button class="btn link small" data-del="${iv.id}">Delete</button>
+          </td></tr>`).join('')}
+        </tbody></table></div>`;
+    }
+
+    document.addEventListener('click', async ev => {
+      const o = ev.target.closest('[data-open]'); if (o) API.store.set('aiv_last_id', o.dataset.open);
+      const c = ev.target.closest('[data-cont]'); if (c) API.store.set('aiv_continue_id', c.dataset.cont);
+      const d = ev.target.closest('[data-del]');
+      if (d) {
+        if (!d.dataset.armed) { d.dataset.armed = '1'; d.textContent = 'Confirm delete'; d.style.color = 'var(--bad)'; setTimeout(() => { delete d.dataset.armed; d.textContent = 'Delete'; d.style.color = ''; }, 4000); return; }
+        await API.remove(d.dataset.del); UI.toast('Interview deleted'); load();
+      }
+    });
+    $('chips').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; filter = b.dataset.f; [...$('chips').children].forEach(x => x.classList.toggle('on', x === b)); renderTable(); };
+    $('search').oninput = () => { q = $('search').value.trim().toLowerCase(); renderTable(); };
+    load();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interview · AI Interviewer</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
+</head>
+<body>
+  <nav class="nav" id="nav"></nav>
+  <main class="page" style="padding-top:28px">
+    <div class="wrap">
+      <div class="stepper" id="stepper"></div>
+
+      <!-- 1. Name -->
+      <section class="card panel step-panel" data-step="name">
+        <span class="eyebrow">Step 1 of 7</span>
+        <h2>What's your name?</h2>
+        <p class="muted">We'll use it to greet you and on your report.</p>
+        <label class="field"><span>Full name</span><input class="input" id="in-name" maxlength="80" placeholder="e.g. Priya Sharma" /></label>
+        <p class="error-text" id="err-name"></p>
+        <div class="actions"><a class="btn ghost" href="dashboard.html">Cancel</a><button class="btn" id="next-name">Continue →</button></div>
+      </section>
+
+      <!-- 2. Role -->
+      <section class="card panel step-panel hidden" data-step="role">
+        <span class="eyebrow">Step 2 of 7</span>
+        <h2>Which role are you applying for?</h2>
+        <p class="muted">Your questions are tailored to this role.</p>
+        <div class="role-grid" id="roles"></div>
+        <label class="field"><span>Or type a role</span><input class="input" id="in-role" maxlength="120" placeholder="e.g. Machine Learning Engineer" /></label>
+        <p class="error-text" id="err-role"></p>
+        <div class="actions"><button class="btn ghost" data-back="name">← Back</button><button class="btn" id="next-role">Continue →</button></div>
+      </section>
+
+      <!-- 3. Resume -->
+      <section class="card panel step-panel hidden" data-step="resume">
+        <span class="eyebrow">Step 3 of 7</span>
+        <h2>Upload your resume</h2>
+        <p class="muted">PDF only, up to 5 MB.</p>
+        <div class="dropzone" id="drop" tabindex="0" role="button" aria-label="Upload resume PDF">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold);margin-bottom:8px"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
+          <div class="big">Drop your PDF here</div>
+          <div class="muted small">or click to choose a file</div>
+          <input type="file" id="file" accept="application/pdf,.pdf" hidden />
+        </div>
+        <div id="file-row" class="file-row hidden"><span class="badge">PDF</span><div style="flex:1"><b id="file-name"></b><div class="small muted" id="file-size"></div></div><button class="btn link small" id="file-clear">Remove</button></div>
+        <p class="error-text" id="err-resume"></p>
+        <div class="actions"><button class="btn ghost" data-back="role">← Back</button><button class="btn gold" id="next-resume" disabled>Continue →</button></div>
+      </section>
+
+      <!-- 4. Preparing -->
+      <section class="card panel step-panel hidden" data-step="reading">
+        <span class="eyebrow">Step 4 of 7</span>
+        <div id="reading" class="reading">
+          <div class="scanner"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <h2>Preparing your interview</h2>
+          <p class="muted">This takes a few seconds.</p>
+        </div>
+        <div id="profile" class="hidden">
+          <h2>Your interview is ready</h2>
+          <p class="muted" id="profile-sub"></p>
+          <div class="profile-box" id="profile-box"></div>
+          <div class="actions"><span></span><button class="btn" id="next-profile">Choose interview format →</button></div>
+        </div>
+      </section>
+
+      <!-- 5. Video or text -->
+      <section class="card panel step-panel hidden" data-step="format">
+        <span class="eyebrow">Step 5 of 7</span>
+        <h2>Video or text?</h2>
+        <p class="muted">Both use the same questions and the same assessment. You can answer with your voice in either.</p>
+        <div class="format-grid">
+          <button class="format" data-mode="video">
+            <svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>
+            <h3>Video interview</h3><p>Talk face to face with Ava, your AI interviewer. About 15 minutes.</p></button>
+          <button class="format" data-mode="text">
+            <svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17h-9l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 5z"/><path d="M7 10h10M7 13h6"/></svg>
+            <h3>Text interview</h3><p>Chat with Ava one question at a time. Type or speak your answers.</p></button>
+        </div>
+        <div class="rules">
+          <h3>Interview rules</h3>
+          <ul>
+            <li>Your camera stays on for the whole interview. It is checked on your device and <b>never recorded</b>.</li>
+            <li>Stay on this page in full screen. Don't switch tabs or windows.</li>
+            <li>Keep your face in view, look at the screen, and be alone in the room.</li>
+            <li>Keep phones, other laptops and second screens away. A device seen on camera is a warning.</li>
+            <li>Don't paste answers or use outside help.</li>
+            <li>Each break of these rules is a warning. <b>At 5 warnings the interview ends and is marked as failed for cheating.</b></li>
+            <li>Your browser will ask for camera and microphone access first. Answering that is never a warning.</li>
+          </ul>
+          <label class="agree"><input type="checkbox" id="agree" /> I understand and agree to these rules.</label>
+        </div>
+        <div class="actions"><span></span><button class="btn gold" id="start" disabled>Start interview →</button></div>
+      </section>
+
+      <!-- 6a. Text interview -->
+      <section class="step-panel hidden" data-step="text">
+        <div class="card chat-shell">
+          <div class="chat-top">
+            <div class="mini-cam"><video id="tcam" autoplay muted playsinline></video></div>
+            <div style="flex:1"><b id="chat-role"></b><div class="small muted">Text interview with Ava</div></div>
+            <div class="monitor" id="t-monitor"></div>
+            <div style="display:flex;align-items:center;gap:10px"><span class="small muted" id="prog-label"></span><div class="progress"><div id="prog"></div></div></div>
+          </div>
+          <div class="chat-log" id="log"></div>
+          <form class="chat-input" id="chat-form">
+            <div style="flex:1">
+              <textarea class="input" id="answer" placeholder="Type your answer, or press the mic and speak… (Enter to send)"></textarea>
+              <div class="wordcount" id="wc">0 words · aim for 50–300</div>
+            </div>
+            <button class="mic" id="t-mic" type="button" title="Answer with your voice" aria-label="Answer with your voice"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+            <button class="btn" id="send" type="submit">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 6b. Video interview -->
+      <section class="step-panel hidden" data-step="video">
+        <div id="bey-wrap" class="hidden">
+          <iframe id="bey-frame" class="bey-frame" allow="camera; microphone; autoplay; fullscreen" title="Ava, AI interviewer"></iframe>
+          <div class="card caption" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+            <div class="mini-cam"><video id="bcam" autoplay muted playsinline></video></div>
+            <div style="flex:1"><b>Talk to Ava in the window above.</b><div class="small muted">When she says the interview is over, press Finish to get your report.</div></div>
+            <div class="monitor" id="b-monitor"></div>
+            <button class="btn gold" id="bey-finish">Finish interview</button>
+          </div>
+        </div>
+        <div id="browser-video">
+          <div class="video-grid">
+            <div class="tile ai-tile">
+              <svg id="ava" class="ava" viewBox="0 0 240 240" role="img" aria-label="Ava, AI interviewer">
+                <defs><radialGradient id="ava-bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#4a4130"/><stop offset="1" stop-color="#171613"/></radialGradient></defs>
+                <rect width="240" height="240" fill="url(#ava-bg)"/>
+                <path d="M40 240c4-44 36-66 80-66s76 22 80 66z" fill="#2b2a27"/>
+                <path d="M92 176l28 30 28-30" fill="none" stroke="#d9a21a" stroke-width="7" stroke-linejoin="round"/>
+                <rect x="106" y="146" width="28" height="34" rx="10" fill="#c98f6b"/>
+                <path d="M66 104c0-42 24-66 54-66s54 24 54 66c0 22-6 44-8 52-8-26-10-48-12-62-14 6-48 6-68 0-2 14-4 36-12 62-2-8-8-30-8-52z" fill="#2e211a"/>
+                <ellipse cx="120" cy="108" rx="40" ry="48" fill="#d9a07a"/>
+                <path d="M80 92c10-22 30-30 46-30 18 0 30 10 34 26-20-4-46-6-80 4z" fill="#2e211a"/>
+                <g class="eyes"><ellipse cx="104" cy="108" rx="5" ry="6" fill="#1b1a17"/><ellipse cx="136" cy="108" rx="5" ry="6" fill="#1b1a17"/></g>
+                <path d="M96 96q8-5 16 0M128 96q8-5 16 0" fill="none" stroke="#2e211a" stroke-width="3" stroke-linecap="round"/>
+                <path d="M120 112q-3 12 2 14" fill="none" stroke="#b37d5b" stroke-width="2.5" stroke-linecap="round"/>
+                <ellipse class="mouth" cx="120" cy="136" rx="11" ry="3.5" fill="#8a3f36"/>
+                <circle cx="96" cy="126" r="6" fill="#e58f7a" opacity=".35"/><circle cx="144" cy="126" r="6" fill="#e58f7a" opacity=".35"/>
+              </svg>
+              <span class="name-tag">Ava · AI interviewer</span>
+            </div>
+            <div class="tile"><video id="cam" autoplay muted playsinline></video><span class="rec" id="cam-status">Monitoring · not recorded</span><span class="name-tag" id="cam-name">You</span></div>
+          </div>
+          <div class="card caption">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap"><span class="eyebrow" id="v-label">Question 1</span><div class="monitor" id="v-monitor"></div><div class="progress"><div id="vprog"></div></div></div>
+            <div class="q" id="v-question"></div>
+          </div>
+          <div class="card answer-box">
+            <textarea class="input" id="v-answer" placeholder="Your spoken answer appears here. You can edit it before sending."></textarea>
+            <div class="mic-row">
+              <button class="mic" id="mic" title="Start / stop speaking" aria-label="Start or stop speaking"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+              <span class="small muted" id="mic-status">Press the mic and answer out loud.</span>
+              <span style="flex:1"></span>
+              <button class="btn ghost small" id="replay">Repeat question</button>
+              <button class="btn" id="v-send">Submit answer →</button>
+            </div>
+            <div id="v-sent" class="small" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Finishing -->
+      <section class="card panel step-panel hidden" data-step="finishing">
+        <div class="reading">
+          <div class="scanner"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <h2>Preparing your report</h2>
+          <p class="muted">Reviewing your answers…</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="overlay hidden" id="warn-overlay" role="alertdialog" aria-modal="true" aria-labelledby="warn-title">
+    <div class="card overlay-card">
+      <div class="warn-count" id="warn-count">1/5</div>
+      <h2 id="warn-title">Integrity warning</h2>
+      <p id="warn-text"></p>
+      <p class="small muted">At 5 warnings the interview ends and is marked as failed for cheating.</p>
+      <button class="btn" id="warn-ok">I understand, continue</button>
+    </div>
+  </div>
+  <div class="overlay hidden" id="end-overlay" role="alertdialog" aria-modal="true">
+    <div class="card overlay-card">
+      <div class="warn-count fail">FAIL</div>
+      <h2>Interview ended: cheating suspected</h2>
+      <p>We logged 5 integrity warnings, so this interview has been stopped and marked as failed.</p>
+      <a class="btn" id="end-report" href="report.html">View report</a>
+    </div>
+  </div>
+
+  <script src="js/api.js?v=4"></script>
+  <script src="js/mock.js?v=4"></script>
+  <script src="js/proctor.js?v=4"></script>
+  <script src="js/interview.js?v=4"></script>
+</body>
+</html>

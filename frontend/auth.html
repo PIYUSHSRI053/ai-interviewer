@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in · AI Interviewer</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
+</head>
+<body>
+  <nav class="nav" id="nav"></nav>
+  <div class="auth-shell">
+    <aside class="auth-side">
+      <a class="logo" href="index.html" style="color:var(--paper)" id="side-logo">AI Interviewer</a>
+      <div>
+        <h2>Your interviews, your history, one place.</h2>
+        <p style="color:#d8d2c4;max-width:420px">Sign in to start a resume-aware interview and come back to every transcript and score card later.</p>
+      </div>
+      <p class="quote">Questions about your own experience. A clear report at the end. Your camera is never recorded.</p>
+    </aside>
+
+    <main class="auth-main">
+      <div class="card auth-card">
+        <div class="tabs" role="tablist">
+          <button id="tab-login" class="active" role="tab">Sign in</button>
+          <button id="tab-register" role="tab">Create account</button>
+        </div>
+
+        <form id="form-login" novalidate>
+          <h2 style="font-size:1.6rem">Welcome back</h2>
+          <p class="muted small" style="margin-bottom:20px">Sign in to continue your interviews.</p>
+          <label class="field"><span>Email</span><input class="input" type="email" name="email" autocomplete="email" required /></label>
+          <label class="field"><span>Password</span><input class="input" type="password" name="password" autocomplete="current-password" required /></label>
+          <p class="error-text" id="err-login"></p>
+          <button class="btn" style="width:100%" type="submit">Sign in</button>
+        </form>
+
+        <form id="form-register" class="hidden" novalidate>
+          <h2 style="font-size:1.6rem">Create your account</h2>
+          <p class="muted small" style="margin-bottom:20px">It takes 20 seconds.</p>
+          <label class="field"><span>Full name</span><input class="input" name="name" autocomplete="name" required minlength="2" /></label>
+          <label class="field"><span>Email</span><input class="input" type="email" name="email" autocomplete="email" required /></label>
+          <label class="field"><span>Password</span><input class="input" type="password" name="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters" /></label>
+          <p class="error-text" id="err-register"></p>
+          <button class="btn gold" style="width:100%" type="submit">Create account</button>
+          <p class="small muted" style="margin:14px 0 0">By continuing you agree that your resume and answers are stored to create your interview reports.</p>
+        </form>
+
+        <div class="or"><span>or</span></div>
+        <a class="btn ghost" style="width:100%" href="demo.html">Continue without login</a>
+      </div>
+    </main>
+  </div>
+
+  <footer id="footer" class="no-print"></footer>
+
+  <script src="js/api.js?v=4"></script>
+  <script src="js/mock.js?v=4"></script>
+  <script>
+    UI.nav(); UI.banner(); UI.footer();
+    document.getElementById('side-logo').innerHTML = UI.logo(34).replace('fill="var(--ink)"', 'fill="#fffdf8"').replace('stroke="var(--ink)"', 'stroke="#fffdf8"') + '<span><span class="logo-ai">AI</span> Interviewer</span>';
+    if (API.store.get('aiv_token')) location.replace('dashboard.html');
+
+    const show = which => {
+      document.getElementById('tab-login').classList.toggle('active', which === 'login');
+      document.getElementById('tab-register').classList.toggle('active', which === 'register');
+      document.getElementById('form-login').classList.toggle('hidden', which !== 'login');
+      document.getElementById('form-register').classList.toggle('hidden', which !== 'register');
+    };
+    document.getElementById('tab-login').onclick = () => show('login');
+    document.getElementById('tab-register').onclick = () => show('register');
+    if (new URLSearchParams(location.search).get('tab') === 'register') show('register');
+
+    async function submit(form, errEl, fn) {
+      errEl.textContent = '';
+      const btn = form.querySelector('button[type=submit]'); const label = btn.textContent;
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+      try { await fn(Object.fromEntries(new FormData(form))); location.href = 'dashboard.html'; }
+      catch (e) { errEl.textContent = e.message; btn.disabled = false; btn.textContent = label; }
+    }
+    document.getElementById('form-login').onsubmit = e => {
+      e.preventDefault();
+      submit(e.target, document.getElementById('err-login'), d => {
+        if (!d.email || !d.password) throw new Error('Enter your email and password.');
+        return API.login(d.email.trim(), d.password);
+      });
+    };
+    document.getElementById('form-register').onsubmit = e => {
+      e.preventDefault();
+      submit(e.target, document.getElementById('err-register'), d => {
+        if ((d.name || '').trim().length < 2) throw new Error('Please enter your name.');
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email || '')) throw new Error('Please enter a valid email.');
+        if ((d.password || '').length < 8) throw new Error('Password must be at least 8 characters.');
+        return API.register(d.name.trim(), d.email.trim(), d.password);
+      });
+    };
+  </script>
+</body>
+</html>

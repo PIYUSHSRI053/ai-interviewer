@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Continue without login · AI Interviewer</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
+</head>
+<body>
+  <nav class="nav" id="nav"></nav>
+  <div class="auth-shell">
+    <aside class="auth-side">
+      <a class="logo" href="index.html" style="color:var(--paper)" id="side-logo">AI Interviewer</a>
+      <div>
+        <h2>Your interviews, your history, one place.</h2>
+        <p style="color:#d8d2c4;max-width:420px">Sign in to start a resume-aware interview and come back to every transcript and score card later.</p>
+      </div>
+      <p class="quote">Questions about your own experience. A clear report at the end. Your camera is never recorded.</p>
+    </aside>
+
+    <main class="auth-main">
+      <div class="card auth-card">
+        <form id="form-demo" novalidate>
+          <h2 style="font-size:1.6rem">Continue without login</h2>
+          <p class="muted small" style="margin-bottom:20px">Just tell us your name. No email or password needed.</p>
+          <label class="field"><span>First name</span><input class="input" name="first" autocomplete="given-name" required maxlength="39" /></label>
+          <label class="field"><span>Last name</span><input class="input" name="last" autocomplete="family-name" required maxlength="39" /></label>
+          <p class="error-text" id="err-demo"></p>
+          <button class="btn gold" style="width:100%" type="submit">Continue →</button>
+          <p class="small muted" style="margin:14px 0 0">This is a temporary demo account. Once you sign out, you can't get back to its reports. By continuing you agree that your resume and answers are stored to create your interview reports.</p>
+        </form>
+
+        <div class="or"><span>or</span></div>
+        <a class="btn ghost" style="width:100%" href="auth.html">Back to sign in</a>
+      </div>
+    </main>
+  </div>
+
+  <footer id="footer" class="no-print"></footer>
+
+  <script src="js/api.js?v=4"></script>
+  <script src="js/mock.js?v=4"></script>
+  <script>
+    UI.nav(); UI.banner(); UI.footer();
+    document.getElementById('side-logo').innerHTML = UI.logo(34).replace('fill="var(--ink)"', 'fill="#fffdf8"').replace('stroke="var(--ink)"', 'stroke="#fffdf8"') + '<span><span class="logo-ai">AI</span> Interviewer</span>';
+    if (API.store.get('aiv_token')) location.replace('dashboard.html');
+
+    document.getElementById('form-demo').onsubmit = async e => {
+      e.preventDefault();
+      const form = e.target, errEl = document.getElementById('err-demo'), btn = form.querySelector('button[type=submit]');
+      const first = form.elements.first.value.trim(), last = form.elements.last.value.trim();
+      errEl.textContent = '';
+      if (!first || !last) { errEl.textContent = 'Please enter your first and last name.'; return; }
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+      try { await API.demoLogin(first, last); location.href = 'dashboard.html'; }
+      catch (err) { errEl.textContent = err.message; btn.disabled = false; btn.textContent = 'Continue →'; }
+    };
+  </script>
+</body>
+</html>
