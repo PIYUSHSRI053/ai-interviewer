@@ -1,0 +1,24 @@
+[project]
+name = "ai-interviewer"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.9",
+    "motor>=3.6",
+    "pymongo>=4.9",
+    "groq>=0.11",
+    "httpx>=0.27",
+    "pypdf>=5.0",
+    "scikit-learn>=1.5",
+    "vaderSentiment>=3.3.2",
+    "bcrypt>=4.2",
+    "PyJWT>=2.9",
+    "email-validator>=2.2",
+    "python-dotenv>=1.0",
+    "mongomock-motor>=0.0.34",
+]
+
+[tool.vercel]
+entrypoint = "backend.app.main:app"
