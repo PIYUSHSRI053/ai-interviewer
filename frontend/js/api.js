@@ -140,7 +140,7 @@
       el.innerHTML = `<div class="wrap foot">
         <span class="foot-logo">${UI.logo(26)}<b>AI Interviewer</b></span>
         <span>© 2026 AI Interviewer · Reports support hiring decisions; they don't replace them.</span>
-        <span>Created by <b>Piyush Srivastva</b></span></div>`;
+        <span>Created by <b>Piyush Srivastava</b></span></div>`;
     },
   };
 
